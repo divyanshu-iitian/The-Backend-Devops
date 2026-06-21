@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, date, timezone
 
-from sqlalchemy import String, Integer, Text, Boolean, Numeric, DateTime, ForeignKey, Index
+from sqlalchemy import String, Boolean, Text, Date, Numeric, DateTime, ForeignKey, Index
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,25 +12,29 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
-class TransactionResult(Base):
-    __tablename__ = "transaction_results"
+class Transaction(Base):
+    __tablename__ = "transactions"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     job_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    row_number: Mapped[int] = mapped_column(Integer, nullable=False)
-    raw_data: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    txn_id: Mapped[str] = mapped_column(String(50), nullable=True)
+    date: Mapped[date] = mapped_column(Date, nullable=True)
+    merchant: Mapped[str] = mapped_column(String(255), nullable=True)
+    amount: Mapped[float] = mapped_column(Numeric(12, 2), nullable=True)
+    currency: Mapped[str] = mapped_column(String(10), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=True)
     category: Mapped[str] = mapped_column(String(100), nullable=True)
-    risk_level: Mapped[str] = mapped_column(String(20), nullable=True)
-    is_anomaly: Mapped[bool] = mapped_column(Boolean, nullable=True)
-    confidence_score: Mapped[float] = mapped_column(Numeric(4, 3), nullable=True)
-    summary: Mapped[str] = mapped_column(Text, nullable=True)
-    processing_error: Mapped[str] = mapped_column(Text, nullable=True)
+    account_id: Mapped[str] = mapped_column(String(50), nullable=True)
+    notes: Mapped[str] = mapped_column(Text, nullable=True)
+    is_anomaly: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    anomaly_reason: Mapped[str] = mapped_column(Text, nullable=True)
+    llm_category: Mapped[str] = mapped_column(String(100), nullable=True)
+    llm_failed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    raw_payload: Mapped[dict] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     __table_args__ = (
-        Index("ix_transaction_results_job_row", "job_id", "row_number"),
+        Index("ix_transactions_job_anomaly", "job_id", "is_anomaly"),
     )

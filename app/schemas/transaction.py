@@ -1,29 +1,34 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Optional, Any
 
 from pydantic import BaseModel
 
 
-class TransactionResultOut(BaseModel):
+class TransactionOut(BaseModel):
     id: uuid.UUID
-    row_number: int
-    raw_data: dict[str, Any]
+    txn_id: Optional[str]
+    date: Optional[date]
+    merchant: Optional[str]
+    amount: Optional[Decimal]
+    currency: Optional[str]
+    status: Optional[str]
     category: Optional[str]
-    risk_level: Optional[str]
-    is_anomaly: Optional[bool]
-    confidence_score: Optional[float]
-    summary: Optional[str]
-    processing_error: Optional[str]
-    created_at: datetime
+    account_id: Optional[str]
+    notes: Optional[str]
+    is_anomaly: bool
+    anomaly_reason: Optional[str]
+    llm_category: Optional[str]
+    llm_failed: bool
 
     class Config:
         from_attributes = True
 
 
-class ResultsPage(BaseModel):
+class ResultsOut(BaseModel):
     job_id: uuid.UUID
-    total: int
-    page: int
-    page_size: int
-    results: list[TransactionResultOut]
+    transactions: list[TransactionOut]
+    anomalies: list[TransactionOut]
+    spend_by_category: dict[str, float]
+    summary: Optional[Any]

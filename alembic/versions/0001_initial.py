@@ -18,42 +18,59 @@ def upgrade():
     op.create_table(
         "jobs",
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("status", sa.String(20), nullable=False, server_default="pending"),
         sa.Column("filename", sa.String(255), nullable=False),
-        sa.Column("total_rows", sa.Integer(), nullable=True),
-        sa.Column("processed_rows", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column("failed_rows", sa.Integer(), nullable=False, server_default="0"),
+        sa.Column("status", sa.String(20), nullable=False, server_default="pending"),
+        sa.Column("row_count_raw", sa.Integer(), nullable=True),
+        sa.Column("row_count_clean", sa.Integer(), nullable=True),
         sa.Column("error_message", sa.Text(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
+        sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_jobs_status", "jobs", ["status"])
 
     op.create_table(
-        "transaction_results",
+        "transactions",
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("job_id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("row_number", sa.Integer(), nullable=False),
-        sa.Column("raw_data", postgresql.JSONB(), nullable=False),
+        sa.Column("txn_id", sa.String(50), nullable=True),
+        sa.Column("date", sa.Date(), nullable=True),
+        sa.Column("merchant", sa.String(255), nullable=True),
+        sa.Column("amount", sa.Numeric(12, 2), nullable=True),
+        sa.Column("currency", sa.String(10), nullable=True),
+        sa.Column("status", sa.String(20), nullable=True),
         sa.Column("category", sa.String(100), nullable=True),
-        sa.Column("risk_level", sa.String(20), nullable=True),
-        sa.Column("is_anomaly", sa.Boolean(), nullable=True),
-        sa.Column("confidence_score", sa.Numeric(4, 3), nullable=True),
-        sa.Column("summary", sa.Text(), nullable=True),
-        sa.Column("processing_error", sa.Text(), nullable=True),
+        sa.Column("account_id", sa.String(50), nullable=True),
+        sa.Column("notes", sa.Text(), nullable=True),
+        sa.Column("is_anomaly", sa.Boolean(), nullable=False, server_default="false"),
+        sa.Column("anomaly_reason", sa.Text(), nullable=True),
+        sa.Column("llm_category", sa.String(100), nullable=True),
+        sa.Column("llm_failed", sa.Boolean(), nullable=False, server_default="false"),
+        sa.Column("raw_payload", postgresql.JSONB(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
         sa.ForeignKeyConstraint(["job_id"], ["jobs.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_transaction_results_job_id", "transaction_results", ["job_id"])
-    op.create_index(
-        "ix_transaction_results_job_row",
-        "transaction_results",
-        ["job_id", "row_number"],
+    op.create_index("ix_transactions_job_id", "transactions", ["job_id"])
+    op.create_index("ix_transactions_job_anomaly", "transactions", ["job_id", "is_anomaly"])
+
+    op.create_table(
+        "job_summaries",
+        sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("job_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("total_spend_by_currency", postgresql.JSONB(), nullable=False, server_default="{}"),
+        sa.Column("top_3_merchants", postgresql.JSONB(), nullable=False, server_default="[]"),
+        sa.Column("anomaly_count", sa.Integer(), nullable=False, server_default="0"),
+        sa.Column("narrative", sa.Text(), nullable=True),
+        sa.Column("risk_level", sa.String(10), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
+        sa.ForeignKeyConstraint(["job_id"], ["jobs.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("job_id"),
     )
 
 
 def downgrade():
-    op.drop_table("transaction_results")
+    op.drop_table("job_summaries")
+    op.drop_table("transactions")
     op.drop_table("jobs")

@@ -5,8 +5,9 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 
 from app.database import Base
-import app.models.job  # noqa: F401
+import app.models.job          # noqa: F401
 import app.models.transaction  # noqa: F401
+import app.models.job_summary  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])

@@ -1,8 +1,9 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Any
 
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel
+from app.schemas.summary import SummaryOut
 
 
 class JobCreated(BaseModel):
@@ -14,23 +15,34 @@ class JobCreated(BaseModel):
         from_attributes = True
 
 
-class JobStatus(BaseModel):
+class JobStatusOut(BaseModel):
     job_id: uuid.UUID
     status: str
     filename: str
-    total_rows: Optional[int]
-    processed_rows: int
-    failed_rows: int
-    error_message: Optional[str]
+    row_count_raw: Optional[int] = None
+    row_count_clean: Optional[int] = None
+    error_message: Optional[str] = None
     created_at: datetime
-    updated_at: datetime
-
-    @computed_field
-    @property
-    def progress_pct(self) -> Optional[float]:
-        if self.total_rows:
-            return round(self.processed_rows / self.total_rows * 100, 1)
-        return None
+    completed_at: Optional[datetime] = None
+    summary: Optional[SummaryOut] = None
 
     class Config:
         from_attributes = True
+
+
+class JobListItem(BaseModel):
+    job_id: uuid.UUID
+    status: str
+    filename: str
+    row_count_raw: Optional[int] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class JobListOut(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    jobs: list[JobListItem]

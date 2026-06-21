@@ -15,14 +15,11 @@ def utcnow():
 class Job(Base):
     __tablename__ = "jobs"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
-    total_rows: Mapped[int] = mapped_column(Integer, nullable=True)
-    processed_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    failed_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    row_count_raw: Mapped[int] = mapped_column(Integer, nullable=True)
+    row_count_clean: Mapped[int] = mapped_column(Integer, nullable=True)
     error_message: Mapped[str] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
