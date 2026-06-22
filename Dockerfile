@@ -13,3 +13,6 @@ COPY . .
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
+
+# Default: run the API server (docker-compose overrides this for the worker)
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

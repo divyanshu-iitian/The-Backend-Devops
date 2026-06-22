@@ -102,3 +102,24 @@ Transactions use typed columns (`DATE`, `NUMERIC`, `VARCHAR`) for all fields. `r
 ## Interactive Docs
 
 Swagger UI: http://localhost:8000/docs
+
+## Testing
+
+Unit and integration tests are in the `tests/` directory. They use SQLite in-memory so **no Postgres or Redis is needed**.
+
+```bash
+# Install deps (if running outside Docker)
+pip install -r requirements.txt
+
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --tb=short -v
+```
+
+Tests cover:
+- **`test_cleaner.py`** — date normalization, amount parsing, deduplication, field normalization
+- **`test_anomaly.py`** — 3× median rule, USD + domestic-only merchant rule (all 7 merchants)
+- **`test_gemini.py`** — mock mode classification, API failure fallback, narrative validation
+- **`test_api.py`** — all HTTP endpoints (upload, status, results, list) via FastAPI TestClient
