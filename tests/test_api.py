@@ -28,8 +28,18 @@ class TestHealth:
         resp = client.get("/health")
         assert resp.status_code == 200
 
-    def test_health_has_status_ok(self, client):
+    def test_health_db_ok(self, client):
+        # DB is the SQLite test engine, so it must report healthy.
         resp = client.get("/health")
+        data = resp.json()
+        assert data.get("db") == "ok"
+
+    def test_health_status_ok_when_redis_reachable(self, client):
+        # Redis isn't running in the unit-test environment, so mock its ping
+        # to validate the "ok" aggregation path.
+        with patch("app.api.v1.health.Redis") as mock_redis:
+            mock_redis.from_url.return_value.ping.return_value = True
+            resp = client.get("/health")
         data = resp.json()
         assert data.get("status") == "ok"
 

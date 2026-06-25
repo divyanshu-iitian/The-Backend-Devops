@@ -18,10 +18,29 @@ Backend pipeline that accepts a CSV of raw financial transactions, cleans and va
 git clone <repo-url>
 cd alemeno-ai-transaction-pipeline
 
-cp .env.example .env
-# Open .env and set GEMINI_API_KEY=your_key
-# Or set MOCK_GEMINI=true to run without a real API key
+docker compose up --build
+```
 
+That's it — no manual setup. The stack boots with sensible defaults and runs in
+**mock LLM mode** (deterministic classification, no API key required), so every
+endpoint works end-to-end out of the box.
+
+### Enabling real Gemini calls (optional)
+
+Provide a Gemini API key and the worker switches to live LLM classification and
+narrative generation. Either export it before starting:
+
+```bash
+# Linux/macOS
+export GEMINI_API_KEY=your_key
+export MOCK_GEMINI=false
+docker compose up --build
+```
+
+or copy the example env file and edit it:
+
+```bash
+cp .env.example .env   # set GEMINI_API_KEY and MOCK_GEMINI=false
 docker compose up --build
 ```
 
