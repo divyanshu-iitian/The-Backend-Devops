@@ -2,6 +2,14 @@
 
 Backend pipeline that accepts a CSV of raw financial transactions, cleans and validates the data, runs anomaly detection, classifies uncategorised transactions via Gemini Flash, and produces a structured JSON summary.
 
+## Submission
+
+| Deliverable | Link |
+|-------------|------|
+| GitHub repository | https://github.com/divyanshu-iitian/The-Backend-Devops |
+| Architecture diagram (draw.io) | [`architecture.drawio`](architecture.drawio) — open at [app.diagrams.net](https://app.diagrams.net) |
+| 3-minute technical video | https://drive.google.com/file/d/1GgPUCZDPp8RulyIXb1O6kZ-ZSDHJpkxn/view?usp=sharing |
+
 ## Stack
 
 | Layer | Tech |
@@ -108,7 +116,7 @@ Each job runs these steps in order inside the Celery worker:
 | `DATABASE_URL` | — | Required |
 | `REDIS_URL` | — | Required |
 | `GEMINI_API_KEY` | — | Required unless `MOCK_GEMINI=true` |
-| `MOCK_GEMINI` | `false` | Returns deterministic mock data, no API calls |
+| `MOCK_GEMINI` | `true` (in Docker) | Returns deterministic mock data, no API calls. Set `false` + provide a key for live Gemini. |
 | `LLM_BATCH_SIZE` | `20` | Rows per Gemini classification call |
 | `MAX_UPLOAD_SIZE_MB` | `50` | Max CSV upload size |
 
@@ -137,8 +145,27 @@ pytest
 pytest --tb=short -v
 ```
 
-Tests cover:
+Tests cover (**56 passing**):
 - **`test_cleaner.py`** — date normalization, amount parsing, deduplication, field normalization
 - **`test_anomaly.py`** — 3× median rule, USD + domestic-only merchant rule (all 7 merchants)
 - **`test_gemini.py`** — mock mode classification, API failure fallback, narrative validation
 - **`test_api.py`** — all HTTP endpoints (upload, status, results, list) via FastAPI TestClient
+
+## Requirements Coverage
+
+Every requirement from the assignment brief, mapped to where it lives:
+
+| Requirement | Where |
+|-------------|-------|
+| `POST /jobs/upload` — validate, create `pending` Job, enqueue, return `job_id` | [`app/api/v1/jobs.py`](app/api/v1/jobs.py) |
+| `GET /jobs/{id}/status` — status + summary when completed | [`app/api/v1/jobs.py`](app/api/v1/jobs.py) |
+| `GET /jobs/{id}/results` — transactions, anomalies, per-category spend, narrative | [`app/api/v1/jobs.py`](app/api/v1/jobs.py) |
+| `GET /jobs` + `?status=` filter | [`app/api/v1/jobs.py`](app/api/v1/jobs.py) |
+| Cleaning: ISO dates, strip `$`, uppercase status, fill `Uncategorised`, dedup | [`app/services/cleaner.py`](app/services/cleaner.py) |
+| Anomaly: 3× account median + USD on domestic-only merchant | [`app/services/anomaly.py`](app/services/anomaly.py) |
+| LLM classification — **batched**, uncategorised rows only | [`app/services/gemini.py`](app/services/gemini.py) |
+| LLM narrative — **single call**, JSON, `risk_level` | [`app/services/gemini.py`](app/services/gemini.py) |
+| Retry 3× exponential backoff → `llm_failed`, job continues | [`app/services/gemini.py`](app/services/gemini.py) |
+| Data model (Job / Transaction / JobSummary) | [`app/models/`](app/models/) |
+| Single `docker compose up`, zero manual setup | [`docker-compose.yml`](docker-compose.yml) |
+| Async pipeline orchestration (5 ordered steps) | [`app/tasks/process_job.py`](app/tasks/process_job.py) |
