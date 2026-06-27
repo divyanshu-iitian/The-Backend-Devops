@@ -7,8 +7,8 @@ Backend pipeline that accepts a CSV of raw financial transactions, cleans and va
 | Deliverable | Link |
 |-------------|------|
 | GitHub repository | https://github.com/divyanshu-iitian/The-Backend-Devops |
-| Architecture diagram (draw.io) | [`architecture.drawio`](architecture.drawio) — open at [app.diagrams.net](https://app.diagrams.net) |
-| 3-minute technical video | https://drive.google.com/file/d/1GgPUCZDPp8RulyIXb1O6kZ-ZSDHJpkxn/view?usp=sharing |
+| Architecture diagram (draw.io) | https://drive.google.com/file/d/1GgPUCZDPp8RulyIXb1O6kZ-ZSDHJpkxn/view?usp=sharing — source: [`architecture.drawio`](architecture.drawio) |
+| 3-minute technical video | Shared directly via message |
 
 ## Stack
 
